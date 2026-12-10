@@ -51,6 +51,28 @@ export function App() {
     document.documentElement.lang = locale;
   }, [locale]);
 
+  useEffect(() => {
+    function mouseBack(event: MouseEvent) {
+      if (event.button !== 3) return;
+      const state = useApp.getState();
+      if (!state.settingsOpen && state.view.kind === 'start') return;
+      // Suppress browser navigation when the app has a layer to go back from.
+      event.preventDefault();
+      if (event.type !== 'mouseup') return;
+      if (state.settingsOpen) state.closeSettings();
+      else if (state.comparison !== null) void state.closeComparison();
+      else if (state.details.length > 0) void state.back();
+      else state.backToPulls();
+    }
+
+    window.addEventListener('mousedown', mouseBack, true);
+    window.addEventListener('mouseup', mouseBack, true);
+    return () => {
+      window.removeEventListener('mousedown', mouseBack, true);
+      window.removeEventListener('mouseup', mouseBack, true);
+    };
+  }, []);
+
   return (
     <>
       {error && (

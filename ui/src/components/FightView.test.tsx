@@ -1,6 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../App';
 import { api } from '../api/client';
 import type { LogView } from '../api/types';
 import { initialState, useApp } from '../store';
@@ -27,10 +28,12 @@ vi.mock('../api/client', () => ({
     resourcesReport: vi.fn(),
     comparePulls: vi.fn(),
     breakdownReport: vi.fn(),
+    playerDetail: vi.fn(),
   },
 }));
 
 const LOG = {
+  ...compareLogFixture,
   id: 'WoWCombatLog-100726_185823.txt',
   fileName: 'WoWCombatLog-100726_185823.txt',
   fights: [
@@ -139,11 +142,79 @@ describe('FightView', () => {
 
   it('offers a way back when a detail page fails', async () => {
     const back = vi.fn(async () => {});
+    const originalBack = useApp.getState().back;
     useApp.setState({ overview: overviewFixture, tab: 'damage', details: [{ kind: 'player', player: 99 }], reportError: 'Actor 99 is not a player of this pull', back });
-    render(<FightView />);
-    expect(screen.getByText('The report could not be calculated: Actor 99 is not a player of this pull')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '← Back' }));
-    expect(back).toHaveBeenCalled();
+    try {
+      render(<FightView />);
+      expect(screen.getByText('The report could not be calculated: Actor 99 is not a player of this pull')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: '← Back' }));
+      expect(back).toHaveBeenCalled();
+    } finally {
+      useApp.setState({ back: originalBack });
+    }
+  });
+});
+
+describe('Mouse Back', () => {
+  function clickBack(target: Element) {
+    expect(fireEvent.mouseDown(target, { button: 3 })).toBe(false);
+    expect(fireEvent.mouseUp(target, { button: 3 })).toBe(false);
+  }
+
+  it('returns one detail at a time, then to the pull list, without trapping browser Back there', async () => {
+    vi.mocked(api.recentLogs).mockResolvedValue([]);
+    vi.mocked(api.playerDetail).mockRejectedValue(new Error('Player detail unavailable'));
+    vi.mocked(api.damageDoneReport).mockResolvedValue(damageReportFixture);
+    vi.mocked(api.breakdownReport).mockResolvedValue(breakdownFixture);
+    const player = { kind: 'player' as const, player: 99 };
+    useApp.setState({
+      overview: overviewFixture,
+      tab: 'damage',
+      detailOrigin: 'damage',
+      details: [player, { kind: 'ability', player: 99, spellId: 42, pet: null }],
+    });
+    render(<App />);
+
+    const tab = screen.getByRole('tab', { name: 'Damage Done' });
+    expect(fireEvent.mouseUp(tab, { button: 4 })).toBe(true);
+    expect(useApp.getState().details).toHaveLength(2);
+    clickBack(tab);
+    expect(useApp.getState().details).toEqual([player]);
+    await screen.findByText(/Player detail unavailable/);
+    clickBack(tab);
+    await waitFor(() => expect(useApp.getState().report?.tab).toBe('damage'));
+    expect(useApp.getState().details).toEqual([]);
+    expect(useApp.getState().tab).toBe('damage');
+    clickBack(tab);
+
+    const open = screen.getByRole('button', { name: 'Open log…' });
+    expect(fireEvent.mouseDown(open, { button: 3 })).toBe(true);
+    expect(fireEvent.mouseUp(open, { button: 3 })).toBe(true);
+  });
+
+  it('closes Settings, then comparison, without leaving the fight', () => {
+    vi.mocked(api.recentLogs).mockResolvedValue([]);
+    useApp.setState({
+      overview: overviewFixture,
+      settingsOpen: true,
+      comparison: { a: 0, b: 1, data: null, loading: true, error: null, reportAttribution: 'reattributed', reportIncludeOverkill: false, reportDeathCutoff: null },
+    });
+    render(<App />);
+
+    clickBack(screen.getByRole('dialog', { name: 'Settings' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    clickBack(document.body);
+    expect(screen.getByRole('tablist')).toBeInTheDocument();
+    expect(useApp.getState().view).toEqual({ kind: 'fight', fightIndex: 1 });
+  });
+
+  it('returns from a pull set to the log', () => {
+    vi.mocked(api.recentLogs).mockResolvedValue([]);
+    useApp.setState({ view: { kind: 'set', set: { kind: 'all', encounterId: 3492, difficulty: 15, fights: [1] } } });
+    render(<App />);
+    clickBack(document.body);
+    expect(screen.getByRole('button', { name: 'Open log…' })).toBeInTheDocument();
   });
 });
 

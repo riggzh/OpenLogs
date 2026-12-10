@@ -63,6 +63,8 @@ The web and desktop apps are available in English and Simplified Chinese. Change
 
 A pull shows up once its encounter has ended.
 
+The mouse Back button closes Settings or a pull comparison, steps back through report details, and returns from a pull or pull set to the log's pull list.
+
 ## Building
 
 Requirements: Rust 1.95 or newer with the `wasm32-unknown-unknown` target, [`wasm-bindgen-cli`](https://github.com/wasm-bindgen/wasm-bindgen) in the version `crates/openlogs-wasm/Cargo.toml` pins, and Node.js 22.18 or newer. The desktop app also needs the [Tauri prerequisites](https://tauri.app/start/prerequisites/) (on Windows: WebView2 and the MSVC build tools).
