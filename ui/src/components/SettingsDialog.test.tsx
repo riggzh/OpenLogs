@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { api } from '../api/client';
 import { gameDataManifest } from '../gameData';
+import { useLocale } from '../i18n/locale';
 import { initialState, useApp } from '../store';
 import { gameDataFixture } from '../test/gameDataFixture';
 
@@ -30,6 +31,7 @@ beforeEach(() => {
   vi.mocked(api.recentLogs).mockReset().mockResolvedValue([]);
   vi.mocked(gameDataManifest).mockReset().mockResolvedValue(gameDataFixture);
   localStorage.clear();
+  useLocale.setState('en-US');
   useApp.setState(initialState());
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -41,6 +43,20 @@ async function openDialog() {
 }
 
 describe('Settings dialog', () => {
+  it('switches the open dialog and the page without remounting the controls', async () => {
+    const dialog = await openDialog();
+    const select = within(dialog).getByRole('combobox', { name: 'Language' });
+    await userEvent.selectOptions(select, 'zh-CN');
+    expect(screen.getByRole('dialog', { name: '设置' })).toBe(dialog);
+    expect(within(dialog).getByRole('combobox', { name: '语言' })).toBe(select);
+    expect(screen.getByRole('button', { name: '打开日志…' })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('zh-CN');
+    expect(localStorage.getItem('openlogs.locale')).toBe('zh-CN');
+    await userEvent.selectOptions(select, 'en-US');
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBe(dialog);
+    expect(document.documentElement.lang).toBe('en-US');
+  });
+
   it('applies and remembers the chosen theme', async () => {
     const dialog = await openDialog();
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Bark & Paper' }));

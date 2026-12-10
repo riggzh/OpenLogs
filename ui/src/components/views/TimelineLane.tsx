@@ -3,6 +3,7 @@ import type { Channel, TimelineItem, TimelineLane } from '../../api/types';
 import { spellIcon } from '../../icons';
 import { formatEventTime, formatInteger, formatScaled } from '../../i18n/format';
 import { t } from '../../i18n/i18n';
+import { useLocale } from '../../i18n/locale';
 import type { FilterTab } from '../../scopeSides';
 import type { TimeRange } from '../../store';
 import { GameIcon, MonogramTile } from '../GameIcon';
@@ -217,8 +218,9 @@ const trackHeight = (tracks: number) => (tracks > 1 ? { height: 8 + tracks * TRA
 
 export const laneKey = (lane: TimelineLane) => (lane.key === null ? 'one' : JSON.stringify(lane.key));
 
-/** One lane of the lane dimension; it draws again only when its marks, the window or the names change. */
+/** One lane of the lane dimension; memoized independently from the playback clock. */
 export const LaneRow = memo(function LaneRow(props: RowProps & { tab: FilterTab; lane: TimelineLane; label?: string; roster: ReturnType<typeof rosterIndex> }) {
+  useLocale();
   const { tab, lane, label, roster, ...marks } = props;
   const { items, tracks, more } = useShownTracks(lane.items, lane.tracks);
   const unit = lane.key?.kind === 'unit' ? lane.key.unit : null;
@@ -240,6 +242,7 @@ export const LaneRow = memo(function LaneRow(props: RowProps & { tab: FilterTab;
 
 /** The encounter's casts above the lanes. */
 export const ContextRow = memo(function ContextRow(props: RowProps & { items: TimelineItem[] }) {
+  useLocale();
   const { items, ...marks } = props;
   return (
     <div className="tl-lane tl-context">

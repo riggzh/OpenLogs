@@ -9,11 +9,13 @@ import { useLogDrop } from './hooks/useLogDrop';
 import { useUpdateCheck } from './hooks/useUpdateCheck';
 import { useZoomGestures } from './hooks/useZoomGestures';
 import { t } from './i18n/i18n';
+import { useLocale } from './i18n/locale';
 import { useApp } from './store';
 import { applyTheme, followSystemScheme } from './theme';
 import { applyUiScale, effectiveScale } from './uiScale';
 
 export function App() {
+  const locale = useLocale();
   const refreshRecent = useApp((s) => s.refreshRecent);
   const openLog = useApp((s) => s.openLog);
   const error = useApp((s) => s.error);
@@ -44,6 +46,10 @@ export function App() {
   useEffect(() => {
     applyUiScale(effectiveScale(auto, uiSize));
   }, [auto, uiSize]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   return (
     <>

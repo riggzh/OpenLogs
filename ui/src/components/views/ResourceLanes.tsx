@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import type { TimelineLane, UnitRef } from '../../api/types';
+import { useLocale } from '../../i18n/locale';
 import { useApp } from '../../store';
 import { rowValue, sameValue, valueLabel } from '../filters/labels';
 import type { rosterIndex } from '../reports/reportData';
@@ -24,6 +25,7 @@ function picked(source: UnitRef[], members: TimelineLane[]): boolean {
 
 /** The Resources lanes in the table's order, the units of a shared name in a group that opens. */
 export function ResourceLanes({ lanes, roster, row }: { lanes: TimelineLane[]; roster: ReturnType<typeof rosterIndex>; row: RowProps }) {
+  const locale = useLocale();
   const source = useApp((s) => s.scope.source);
   const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(new Map());
   const { ordered, groups } = useMemo(() => {
@@ -39,7 +41,7 @@ export function ResourceLanes({ lanes, roster, row }: { lanes: TimelineLane[]; r
     };
     const ordered = orderUnits(lanes, facts);
     return { ordered, groups: nameGroups(ordered, facts) };
-  }, [lanes, roster]);
+  }, [lanes, roster, locale]);
   return ordered.map((lane) => {
     const members = groups.get(lane);
     if (!members) return <LaneRow key={laneKey(lane)} tab="resources" lane={lane} roster={roster} {...row} />;

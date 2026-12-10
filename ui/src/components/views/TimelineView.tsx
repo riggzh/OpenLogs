@@ -3,6 +3,7 @@ import type { Timeline } from '../../api/types';
 import { spellIcon } from '../../icons';
 import { formatEventTime, formatSpan } from '../../i18n/format';
 import { t } from '../../i18n/i18n';
+import { useLocale } from '../../i18n/locale';
 import { lanesOf } from '../../reportViews';
 import type { FilterTab } from '../../scopeSides';
 import { type TimeRange, type ViewToggles, analysedEndMs, replaySplitShown, useApp } from '../../store';
@@ -174,6 +175,7 @@ const debuffNames = (timeline: Timeline, names: ViewNames) => [...new Set(timeli
 
 /** The debuffs Damage Taken draws, in order of appearance, in their colours. */
 function Legend({ timeline, shown }: { timeline: Timeline; shown: TimeRange }) {
+  const locale = useLocale();
   const names = useMemo(() => viewNames(timeline), [timeline]);
   const drawn = useMemo(
     () =>
@@ -183,7 +185,7 @@ function Legend({ timeline, shown }: { timeline: Timeline; shown: TimeRange }) {
           .filter((item) => item.kind === 'aura' && item.startMs < shown.endMs && item.spanEndMs > shown.startMs)
           .map((item) => names.spell(item.spellId)),
       ),
-    [timeline, names, shown],
+    [timeline, names, shown, locale],
   );
   const listed = debuffNames(timeline, names);
   if (!listed.some((name) => drawn.has(name))) return null;
@@ -214,6 +216,7 @@ function TimelineBody(props: {
   onTip: Dispatch<SetStateAction<Tip | null>>;
 }) {
   const { tab, timeline, shown, whole, busy, tip, onTip } = props;
+  const locale = useLocale();
   const names = useMemo(() => viewNames(timeline), [timeline]);
   const roster = useMemo(() => rosterIndex(timeline.roster), [timeline]);
   const body = useRef<HTMLDivElement>(null);
@@ -257,7 +260,7 @@ function TimelineBody(props: {
     return () => opener.removeAttribute('aria-describedby');
   }, [tip, tipId]);
 
-  const legend = useMemo(() => (tab === 'taken' ? debuffNames(timeline, names) : null), [tab, timeline, names]);
+  const legend = useMemo(() => (tab === 'taken' ? debuffNames(timeline, names) : null), [tab, timeline, names, locale]);
   const row = { shown, names, widthPx: trackPx, legend, onEnter, onLeave, onPin };
   return (
     <div className={grabbing ? 'tl-body grabbing' : 'tl-body'} ref={body} onKeyDown={onKeyDown}>

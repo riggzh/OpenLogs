@@ -3,6 +3,7 @@ import { APP_VERSION, IN_DESKTOP_APP, IS_WEBSITE, PRIVACY_NOTICE_URL, SOURCE_URL
 import type { GameDataManifest } from '../gameData';
 import { formatLocalDate } from '../i18n/format';
 import { type MessageKey, t } from '../i18n/i18n';
+import { LOCALE_NAMES, setLocale, useLocale } from '../i18n/locale';
 import { useApp } from '../store';
 import { THEMES, type ThemeName } from '../theme';
 import { effectiveScale, SCALE_AT_BASE, UI_SIZES } from '../uiScale';
@@ -25,6 +26,7 @@ const percentOfBase = (scale: number) => Math.round((scale / SCALE_AT_BASE) * 10
 
 /** The theme, the UI size, the shipped game data, the update check and what stays on the device. */
 export function SettingsDialog() {
+  const locale = useLocale();
   const closeSettings = useApp((s) => s.closeSettings);
   const theme = useApp((s) => s.theme);
   const setTheme = useApp((s) => s.setTheme);
@@ -94,6 +96,17 @@ export function SettingsDialog() {
           </button>
         </div>
         <div className="settings-body">
+          <label className="cap settings-label" htmlFor={`${hintId}-locale`}>{t('settings.language')}</label>
+          <select
+            className="btn settings-language"
+            id={`${hintId}-locale`}
+            value={locale}
+            onChange={(event) => setLocale(event.target.value)}
+          >
+            {Object.entries(LOCALE_NAMES).map(([value, label]) => (
+              <option key={value} value={value} lang={value}>{label}</option>
+            ))}
+          </select>
           <h3 className="cap settings-label">{t('theme.title')}</h3>
           <fieldset className="theme-choices">
             <legend className="sr-only">{t('theme.theme')}</legend>

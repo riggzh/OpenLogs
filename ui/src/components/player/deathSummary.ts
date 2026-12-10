@@ -1,6 +1,7 @@
 import type { ContextItem, PlayerDeath, PlayerDetail } from '../../api/types';
 import { formatAmount, formatCount, formatList, formatSeconds } from '../../i18n/format';
-import { locale, t } from '../../i18n/i18n';
+import { t } from '../../i18n/i18n';
+import { useLocale } from '../../i18n/locale';
 import type { MessageKey } from '../../i18n/i18n';
 import { hitName, reportSpellName } from '../reports/reportData';
 
@@ -46,6 +47,6 @@ export function deathSummary(detail: PlayerDetail, death: PlayerDeath): string {
     .filter(([items]) => items.length > 0)
     .map(([items, key]) => t(key, { list: formatList(items) }))
     .join('; ');
-  if (text) parts.push(`${text.charAt(0).toLocaleUpperCase(locale)}${text.slice(1)}.`);
+  if (text) parts.push(`${text.charAt(0).toLocaleUpperCase(useLocale.getState())}${text.slice(1)}.`);
   return parts.join(' ');
 }

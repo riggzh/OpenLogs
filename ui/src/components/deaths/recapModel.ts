@@ -9,7 +9,8 @@ import {
   formatSeconds,
   formatSignedInteger,
 } from '../../i18n/format';
-import { locale, t } from '../../i18n/i18n';
+import { t } from '../../i18n/i18n';
+import { useLocale } from '../../i18n/locale';
 import type { MessageKey } from '../../i18n/i18n';
 import { usedAtLabel } from '../overview/players';
 import { hitName } from '../reports/reportData';
@@ -97,7 +98,7 @@ const CONSUMABLE_WORD: Record<'healthstone' | 'health_potion', MessageKey> = {
   health_potion: 'player.death.healthPotion',
 };
 
-const capitalise = (text: string) => `${text.charAt(0).toLocaleUpperCase(locale)}${text.slice(1)}`;
+const capitalise = (text: string) => `${text.charAt(0).toLocaleUpperCase(useLocale.getState())}${text.slice(1)}`;
 
 /** The player's HP at the last snapshot before `time`. */
 function hpBefore(recap: DeathRecap, time: number): number | null {

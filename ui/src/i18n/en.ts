@@ -10,6 +10,8 @@ export const en = {
   'unit.yards': '{value} yd',
   'format.dateTime': '{date} · {time}',
   'format.listAnd': '{list} and {last}',
+  'format.listSeparator': ', ',
+  'settings.language': 'Language',
   'start.indexing': 'Indexing {file}…',
   'pulls.count': { one: '{count} pull', other: '{count} pulls' },
   'difficulty.unknown': 'Difficulty {id}',

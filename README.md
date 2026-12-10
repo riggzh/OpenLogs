@@ -59,6 +59,8 @@ The analysis runs right where the file is: in your browser as WebAssembly or in 
 2. Type `/combatlog` before the pull. The game writes the log to `World of Warcraft/_retail_/Logs`.
 3. Open the `WoWCombatLog` file in OpenLogs, in the browser or the desktop app.
 
+The web and desktop apps are available in English and Simplified Chinese. Change the language under **Settings → Language**; OpenLogs remembers your choice on this device.
+
 A pull shows up once its encounter has ended.
 
 ## Building
