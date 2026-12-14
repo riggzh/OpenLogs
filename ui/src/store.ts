@@ -1021,7 +1021,7 @@ async function fetchReport(logId: string, fight: number, input: ReportInput, fil
     case 'resources':
       return { tab, data: await api.resourcesReport(logId, fight, filter, scope) };
     case 'replay':
-      throw new Error('The replay has no report');
+      throw new Error(t('error.replayReport'));
   }
 }
 

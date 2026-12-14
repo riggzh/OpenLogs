@@ -81,7 +81,7 @@ async function quietly<T>(task: () => Promise<T>): Promise<T | undefined> {
 /** The next chunk from `offset`, which may come back shorter than asked; an empty one would never reach the end. */
 async function readSome(source: LogSource, offset: number): Promise<Uint8Array> {
   const bytes = await source.read(offset, Math.min(CHUNK_BYTES, source.size - offset));
-  if (bytes.length === 0) throw 'The log ended before its listed size. Open it again.';
+  if (bytes.length === 0) throw t('error.shortRead');
   return bytes;
 }
 
@@ -185,7 +185,7 @@ export function createClient({ engine: getEngine, dungeons, channelSpells, spell
     await engine.beginIndex();
     let feeding: Promise<unknown> = Promise.resolve();
     for (let offset = 0; offset < source.size; ) {
-      if (superseded()) throw 'Another log is being opened.';
+      if (superseded()) throw t('error.openingAnother');
       const bytes = await readSome(source, offset);
       await feeding;
       offset += bytes.length;
@@ -205,7 +205,7 @@ export function createClient({ engine: getEngine, dungeons, channelSpells, spell
     return serial(async () => {
       const engine = getEngine();
       if (current && current.engineRestarts !== engine.restarts()) current = null;
-      if (current?.source.id !== logId) throw 'This log is no longer open. Open it again.';
+      if (current?.source.id !== logId) throw t('error.closedLog');
       const source = current.source;
       try {
         for (const fight of fights) {
@@ -231,7 +231,7 @@ export function createClient({ engine: getEngine, dungeons, channelSpells, spell
     return serial(async () => {
       const engine = getEngine();
       if (current && current.engineRestarts !== engine.restarts()) current = null;
-      if (current?.source.id !== logId) throw 'This log is no longer open. Open it again.';
+      if (current?.source.id !== logId) throw t('error.closedLog');
       const source = current.source;
       if (isStale?.()) throw new SetCancelled();
       onProgress?.({ done: 0, total: fights.length });
@@ -345,7 +345,7 @@ export function createClient({ engine: getEngine, dungeons, channelSpells, spell
     },
     reopenRecent: async (id: string): Promise<LogSource> => {
       const record = await db.get<RecentRecord>('recent', id);
-      if (!record) throw 'This log is no longer in the recent list.';
+      if (!record) throw t('error.notRecent');
       try {
         return await reopenHandle(record.handle);
       } catch (err) {

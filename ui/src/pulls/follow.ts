@@ -84,7 +84,7 @@ function grownSet(set: PullSet, unchanged: Set<number>, arrived: FightRow[]): Pu
 
 export function liveNoticeOf(fights: FightRow[], index: number): LiveNotice {
   const fight = fights.find((candidate) => candidate.index === index);
-  if (!fight) throw new Error(`No pull with index ${index}`);
+  if (!fight) throw new Error(t('error.noPull', { index }));
   if (fight.run !== null) {
     const heading = t('runs.heading', { dungeon: fight.name, level: runBadge({ ...fight, run: fight.run }) });
     return { kind: 'run', heading, status: runStatus(fight) };

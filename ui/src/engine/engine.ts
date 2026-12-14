@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n';
 import type { LogView } from '../api/types';
 import type { DataGame } from '../api/types';
 import type { EngineMethod, EngineRequest, EngineResponse } from './protocol';
@@ -65,8 +66,8 @@ export function workerEngine(): Engine {
     for (const request of pending.values()) request.reject(reason);
     pending.clear();
   };
-  worker.onerror = (event) => stop(event.message || 'The analysis engine stopped.');
-  worker.onmessageerror = () => stop('The analysis engine sent an unreadable answer.');
+  worker.onerror = (event) => stop(event.message || t('error.engineStopped'));
+  worker.onmessageerror = () => stop(t('error.engineAnswer'));
 
   function send<T>(method: EngineMethod, args: unknown[] = [], transfer: Transferable[] = []): Promise<T> {
     if (failure !== null) return Promise.reject(failure);

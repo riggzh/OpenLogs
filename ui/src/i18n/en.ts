@@ -1434,4 +1434,17 @@ export const en = {
   'compare.dpsDelta': 'Δ DPS',
   'compare.deaths': 'Deaths',
   'compare.deathCount': { one: '{pull} · {count} death', other: '{pull} · {count} deaths' },
+
+  'language.title': 'Language',
+  'language.system': 'Follow system',
+  'language.english': 'English',
+  'language.chinese': '简体中文',
+  'error.shortRead': 'The log ended before its listed size. Open it again.',
+  'error.openingAnother': 'Another log is being opened.',
+  'error.closedLog': 'This log is no longer open. Open it again.',
+  'error.notRecent': 'This log is no longer in the recent list.',
+  'error.engineStopped': 'The analysis engine stopped.',
+  'error.engineAnswer': 'The analysis engine sent an unreadable answer.',
+  'error.replayReport': 'The replay has no report',
+  'error.noPull': 'No pull with index {index}',
 } as const;

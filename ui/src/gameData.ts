@@ -1,5 +1,6 @@
 import type { DataGame, MapArtTable } from './api/types';
 import { currentDataGame, subscribeCurrentGame } from './currentGame';
+import { getLocale } from './i18n/i18n';
 
 /** Game data shipped next to the app in `game-data/`, written by `openlogs-cli export-game-data`. */
 export interface GameDataManifest {
@@ -137,18 +138,49 @@ type SetupTable = 'items' | 'enchants' | 'talentLayouts';
 
 const setupTables = new Map<string, Promise<unknown>>();
 
+type GearNames = Record<string, string>;
+
+// The optional translation packs are separate from the game's exported tables. Never
+// apply a different build's hotfixes or let a missing pack hide the original gear.
+async function chineseGearNames(game: DataGame, table: 'items' | 'enchants', build: string): Promise<GearNames | null> {
+  try {
+    const url = `${import.meta.env.BASE_URL}gear-zh/${game}-${table}.json?v=${encodeURIComponent(build)}`;
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const pack = await response.json();
+    if (pack?.build !== build || !pack.names || typeof pack.names !== 'object' || Array.isArray(pack.names)) return null;
+    return pack.names;
+  } catch {
+    return null;
+  }
+}
+
 /** Loaded on first use and kept. `null` when the export lacks the table; a failed fetch rejects and is tried again on the next call. */
-function setupTable<Raw, T>(table: SetupTable, file: string, game: DataGame, parse: (raw: Raw) => T): Promise<T | null> {
-  const key = `${table}:${game}`;
+function setupTable<Raw, T>(table: SetupTable, file: string, game: DataGame, parse: (raw: Raw, names?: GearNames | null) => T): Promise<T | null> {
+  const language = table === 'talentLayouts' ? 'shared' : getLocale();
+  const key = `${table}:${game}:${language}`;
   const cached = setupTables.get(key);
   if (cached) return cached as Promise<T | null>;
-  const request = gameDataManifest()
-    .then((manifest) => ((game === 'forever' ? manifest?.forever?.[table] : manifest?.[table]) ? tableText(file, game) : null))
-    .then((text) => (text === null ? null : parse(JSON.parse(text) as Raw)));
+  const request = gameDataManifest().then(async (manifest) => {
+    const metadata = game === 'forever' ? manifest?.forever : manifest;
+    if (!metadata?.[table]) return null;
+    const translate = language === 'zh-CN' && metadata.build && table !== 'talentLayouts';
+    const [text, names] = await Promise.all([
+      tableText(file, game),
+      translate ? chineseGearNames(game, table, metadata.build!) : null,
+    ]);
+    if (translate && !names) setupTables.delete(key);
+    return text === null ? null : parse(JSON.parse(text) as Raw, names);
+  });
   setupTables.set(key, request);
   const forget = () => void setupTables.delete(key);
   request.then((loaded) => loaded === null && forget(), forget);
   return request;
+}
+
+function gearName(names: GearNames | null | undefined, id: number, original: string): string {
+  const translated = names?.[id];
+  return typeof translated === 'string' && translated.trim() ? translated : original;
 }
 
 const iconAt = (names: string[], index: number): string | null => (index < 0 ? null : (names[index] ?? null));
@@ -175,14 +207,14 @@ interface RawLayouts {
 }
 
 export const itemTable = (game: DataGame): Promise<Map<number, ItemInfo> | null> =>
-  setupTable('items', 'items.json', game, (raw: RawItems) =>
-    new Map(raw.ids.map((id, i) => [id, { name: raw.names[i], quality: raw.quality[i], icon: iconAt(raw.iconNames, raw.icons[i]) }])),
+  setupTable('items', 'items.json', game, (raw: RawItems, names) =>
+    new Map(raw.ids.map((id, i) => [id, { name: gearName(names, id, raw.names[i]), quality: raw.quality[i], icon: iconAt(raw.iconNames, raw.icons[i]) }])),
   );
 
 /** The export stores tier 0 for an enchant without one. */
 export const enchantTable = (game: DataGame): Promise<Map<number, EnchantInfo> | null> =>
-  setupTable('enchants', 'enchants.json', game, (raw: RawEnchants) =>
-    new Map(raw.ids.map((id, i) => [id, { name: raw.names[i], tier: raw.tiers[i] || null }])),
+  setupTable('enchants', 'enchants.json', game, (raw: RawEnchants, names) =>
+    new Map(raw.ids.map((id, i) => [id, { name: gearName(names, id, raw.names[i]), tier: raw.tiers[i] || null }])),
   );
 
 /** By spec ID (Retail) or class ID (Forever), as `SetupDto.layoutKey`. */

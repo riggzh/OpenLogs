@@ -41,6 +41,23 @@ async function openDialog() {
 }
 
 describe('Settings dialog', () => {
+  it('changes the language in place and remembers explicit and system choices', async () => {
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    const language = screen.getByRole('combobox', { name: 'Language' });
+    expect(language).toHaveValue('system');
+    await userEvent.selectOptions(language, 'zh-CN');
+    expect(screen.getByRole('dialog', { name: '设置' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: '语言' })).toHaveValue('zh-CN');
+    expect(document.documentElement.lang).toBe('zh-CN');
+    expect(localStorage.getItem('openlogs.language')).toBe('zh-CN');
+    await userEvent.selectOptions(language, 'en-US');
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('en-US');
+    await userEvent.selectOptions(language, 'system');
+    expect(localStorage.getItem('openlogs.language')).toBe('system');
+  });
+
   it('applies and remembers the chosen theme', async () => {
     const dialog = await openDialog();
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Bark & Paper' }));
